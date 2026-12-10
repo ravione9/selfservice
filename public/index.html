@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reset Password</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button id="adminBtn" class="admin-btn" type="button">Admin Login</button>
+
+<main class="center">
+  <div class="card">
+    <h1>Reset your password</h1>
+    <p class="sub">Verify with a one-time code sent to your registered mobile.</p>
+
+    <form id="s1" class="step active">
+      <label for="u">Username</label>
+      <input id="u" autocomplete="username" required>
+      <button class="primary">Send OTP</button>
+    </form>
+
+    <form id="s2" class="step">
+      <label for="o">Enter the OTP sent to your mobile</label>
+      <input id="o" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+      <button class="primary">Verify</button>
+    </form>
+
+    <form id="s3" class="step">
+      <label for="p1">New password</label>
+      <input id="p1" type="password" autocomplete="new-password" required>
+      <label for="p2">Confirm new password</label>
+      <input id="p2" type="password" autocomplete="new-password" required>
+      <button class="primary">Reset password</button>
+    </form>
+
+    <div id="msg" role="status"></div>
+  </div>
+</main>
+
+<!-- Admin login dialog -->
+<div id="loginModal" class="modal" hidden>
+  <form id="loginForm" class="card modal-card">
+    <h2>Admin login</h2>
+    <label for="au">Username</label>
+    <input id="au" autocomplete="username" required>
+    <label for="ap">Password</label>
+    <input id="ap" type="password" autocomplete="current-password" required>
+    <div id="loginMsg" class="err" role="alert"></div>
+    <div class="row">
+      <button type="button" id="loginCancel" class="ghost">Cancel</button>
+      <button class="primary">Sign in</button>
+    </div>
+  </form>
+</div>
+
+<!-- Admin panel -->
+<section id="adminPanel" class="panel" hidden>
+  <header class="panel-head">
+    <strong>Admin Panel</strong>
+    <nav>
+      <button class="tab active" data-tab="tSettings">Settings</button>
+      <button class="tab" data-tab="tPassword">Change password</button>
+      <button class="tab" data-tab="tAudit">Audit log</button>
+    </nav>
+    <span class="spacer"></span>
+    <span id="whoami"></span>
+    <button id="closePanel" class="ghost">Close</button>
+    <button id="logoutBtn" class="ghost">Logout</button>
+  </header>
+
+  <div id="mustChange" class="warn" hidden>You are using the default admin password. Please change it in the “Change password” tab.</div>
+
+  <div class="panel-body">
+    <div id="tSettings" class="tabpane active">
+      <form id="settingsForm"></form>
+      <div class="row sticky">
+        <button id="saveSettings" class="primary" type="button">Save settings</button>
+        <button id="testAd" class="ghost" type="button">Test AD connection</button>
+        <input id="testNum" placeholder="Mobile for test SMS" class="inline">
+        <button id="testSms" class="ghost" type="button">Send test SMS</button>
+        <button id="applyHttps" class="ghost" type="button">Apply HTTPS to nginx</button>
+        <span id="settingsMsg" role="status"></span>
+      </div>
+      <p id="tlsStatus" class="help" role="status"></p>
+    </div>
+
+    <div id="tPassword" class="tabpane">
+      <form id="pwForm" class="narrow">
+        <label for="cp">Current password</label>
+        <input id="cp" type="password" autocomplete="current-password" required>
+        <label for="np">New password</label>
+        <input id="np" type="password" autocomplete="new-password" required>
+        <label for="np2">Confirm new password</label>
+        <input id="np2" type="password" autocomplete="new-password" required>
+        <button class="primary">Change password</button>
+        <div id="pwMsg" role="status"></div>
+      </form>
+    </div>
+
+    <div id="tAudit" class="tabpane">
+      <div class="row">
+        <input id="auditSearch" type="search" placeholder="Search by email / login / username" class="inline" style="min-width:16rem">
+        <button id="searchAudit" class="ghost" type="button">Search</button>
+        <button id="refreshAudit" class="ghost" type="button">Refresh</button>
+        <button id="exportAudit" class="ghost" type="button">Export Excel</button>
+      </div>
+      <p class="help">OTP values appear for <code>otp_sent</code> / <code>test_otp_sent</code>. Password events show whether AD/admin password changed and the failure reason if not. <strong>Export Excel</strong> downloads CSV (opens in Excel); respects the search box (up to 10,000 rows).</p>
+      <div class="tablewrap"><table id="auditTable"></table></div>
+    </div>
+  </div>
+</section>
+
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

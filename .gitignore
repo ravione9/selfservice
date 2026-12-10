@@ -1,0 +1,8 @@
+node_modules/
+logs/
+.env
+nginx/tls/*.pem
+!nginx/tls/.gitkeep
+certs/
+*.log
+.DS_Store
