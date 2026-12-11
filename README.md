@@ -19,10 +19,41 @@ there and stored in MySQL (secrets are AES-256-GCM encrypted with `APP_SECRET`).
 ## Run with Docker (app + MySQL + nginx HTTPS)
 ```bash
 cp .env.example .env        # set APP_SECRET, DB_PASSWORD, MYSQL_ROOT_PASSWORD
+```
+
+Use **one** of these (depends how Compose is installed on the host):
+
+```bash
+# Compose V2 plugin (Docker Desktop, newer Linux packages)
 docker compose up -d --build
 docker compose logs -f sspr
+
+# Compose V1 standalone (common on older Ubuntu/CentOS — note the hyphen)
+docker-compose up -d --build
+docker-compose logs -f sspr
 ```
-Then browse to https://your-host/ and sign in with **Admin Login**. Under **HTTPS (nginx)** paste your `fullchain.pem` and `privkey.pem`, **Save settings**, then run `docker compose restart nginx` so nginx picks up the cert. (You can also copy files into `nginx/tls/` manually before first start.) MySQL data persists in the `mysql_data` volume.
+
+If `docker compose` errors with `unknown shorthand flag: 'd' in -d`, the V2 plugin is missing — use **`docker-compose`** (hyphen) or install the plugin: `apt install docker-compose-plugin` (Debian/Ubuntu).
+
+**nginx keeps restarting:** usually no `fullchain.pem` / `privkey.pem` in `nginx/tls/` after `git clone` (they are gitignored). The bundled nginx image auto-generates a self-signed pair on first start if files are missing. Or on the host:
+
+```bash
+mkdir -p nginx/tls
+docker run --rm -v "$(pwd)/nginx/tls:/tls" alpine/openssl req -x509 -nodes -newkey rsa:2048 -days 825 \
+  -keyout /tls/privkey.pem -out /tls/fullchain.pem -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+docker-compose restart nginx
+docker-compose logs sspr-nginx --tail 20
+```
+
+If Admin shows **`EACCES` on `/app/nginx-tls/fullchain.pem`**, fix ownership on the host (node user in the app container is uid **1000**):
+
+```bash
+chown -R 1000:1000 nginx/tls
+chmod 755 nginx/tls
+docker-compose up -d --build sspr
+```
+
+Then browse to https://your-host/ and sign in with **Admin Login**. Under **HTTPS (nginx)** paste your `fullchain.pem` and `privkey.pem`, **Save settings**, then restart nginx (`docker compose restart nginx` or `docker-compose restart nginx`). MySQL data persists in the `mysql_data` volume.
 
 ## Run without Docker
 Needs a MySQL 8 database and the DB_* / APP_SECRET values from `.env.example` in `.env`, then `npm install && npm start`.

@@ -151,9 +151,13 @@ router.post('/tls/apply', requireAdmin, async (req, res) => {
       ip: req.ip,
       validTo: applied.meta?.validTo,
     });
+    const tlsStatus = await tlsStore.status(settings.config);
     res.json({
-      message: 'HTTPS certificate written for nginx. Restart nginx: docker compose restart nginx',
-      tlsStatus: await tlsStore.status(settings.config),
+      message:
+        `Certificate files updated on disk (${applied.meta?.subject || 'OK'}). `
+        + 'You must restart nginx on the server or the browser will still show the old certificate (e.g. localhost). '
+        + 'Run: docker-compose restart nginx',
+      tlsStatus,
       meta: applied.meta,
     });
   } catch (e) {

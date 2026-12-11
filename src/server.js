@@ -35,7 +35,7 @@ const REJECT_NOTES = {
   privileged: 'No SMS/Bridge call — AD adminCount=1 (privileged). Test with a normal user or set Allow privileged AD accounts = yes.',
   disabled: 'Account disabled in AD.',
   blocked_ou: 'User DN matches a blocked OU/DN part.',
-  no_mobile: 'No mobile number on the AD account.',
+  no_mobile: 'User told: mobile not registered — contact IT.',
   not_found: 'User not found or not unique in AD.',
   ambiguous: 'Multiple AD matches for this login.',
 };
@@ -87,6 +87,11 @@ app.post('/api/otp/request', limiter(10), async (req, res) => {
         note: rejectReasonNote(reason),
         ip: req.ip,
       });
+      if (reason === 'no_mobile') {
+        return res.status(400).json({
+          error: 'Mobile number is not registered for your account. Please contact IT to add your mobile number in Active Directory.',
+        });
+      }
       return generic(crypto.randomUUID());
     }
 

@@ -31,25 +31,45 @@ function certMeta(fullchainPem) {
   }
 }
 
-async function filesOnDisk() {
+function pemFingerprint(pem) {
+  if (!pem || !String(pem).trim()) return null;
+  return crypto.createHash('sha256').update(String(pem).trim()).digest('hex').slice(0, 16);
+}
+
+async function readDiskPems() {
   try {
-    const [fc, pk] = await Promise.all([
+    const [fullchain, privkey] = await Promise.all([
       fs.readFile(path.join(TLS_DIR, FULLCHAIN), 'utf8'),
       fs.readFile(path.join(TLS_DIR, PRIVKEY), 'utf8'),
     ]);
-    return { fullchain: !!fc.trim(), privkey: !!pk.trim() };
+    return { fullchain, privkey };
   } catch {
-    return { fullchain: false, privkey: false };
+    return null;
   }
+}
+
+async function filesOnDisk() {
+  const pems = await readDiskPems();
+  if (!pems) return { fullchain: false, privkey: false };
+  return { fullchain: !!pems.fullchain.trim(), privkey: !!pems.privkey.trim() };
 }
 
 /** Write fullchain + key to the directory nginx mounts (requires writable volume). */
 async function writeTlsFiles(fullchainPem, privkeyPem) {
   const fullchain = validateFullchainPem(fullchainPem);
   const privkey = validatePrivkeyPem(privkeyPem);
-  await fs.mkdir(TLS_DIR, { recursive: true });
-  await fs.writeFile(path.join(TLS_DIR, FULLCHAIN), fullchain + '\n', { mode: 0o644 });
-  await fs.writeFile(path.join(TLS_DIR, PRIVKEY), privkey + '\n', { mode: 0o600 });
+  try {
+    await fs.mkdir(TLS_DIR, { recursive: true });
+    await fs.writeFile(path.join(TLS_DIR, FULLCHAIN), fullchain + '\n', { mode: 0o644 });
+    await fs.writeFile(path.join(TLS_DIR, PRIVKEY), privkey + '\n', { mode: 0o600 });
+  } catch (e) {
+    if (e.code === 'EACCES') {
+      throw new Error(
+        'Permission denied writing TLS files. On the server run: chown -R 1000:1000 nginx/tls && docker-compose restart sspr',
+      );
+    }
+    throw e;
+  }
   return { meta: certMeta(fullchain) };
 }
 
@@ -67,7 +87,22 @@ async function status(config) {
   const stored = !!(config.tls?.fullchainPem && config.tls?.privkeyPem);
   const disk = await filesOnDisk();
   const meta = stored ? certMeta(config.tls.fullchainPem) : null;
-  return { stored, disk, meta, tlsDir: TLS_DIR };
+  const diskPems = await readDiskPems();
+  const diskMeta = diskPems?.fullchain ? certMeta(diskPems.fullchain) : null;
+  const storedFp = stored ? pemFingerprint(config.tls.fullchainPem) : null;
+  const diskFp = diskPems?.fullchain ? pemFingerprint(diskPems.fullchain) : null;
+  const filesMatchStored = !!(storedFp && diskFp && storedFp === diskFp);
+  return {
+    stored,
+    disk,
+    meta,
+    diskMeta,
+    storedFp,
+    diskFp,
+    filesMatchStored,
+    tlsDir: TLS_DIR,
+    reloadNginxHint: 'nginx only loads new certificates after reload — on the server run: docker-compose restart nginx',
+  };
 }
 
 module.exports = {

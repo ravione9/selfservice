@@ -61,10 +61,15 @@
     if (!node || !model?.tlsStatus) { if (node) node.textContent = ''; return; }
     const s = model.tlsStatus;
     const parts = [];
-    parts.push(s.stored ? 'HTTPS cert stored in settings' : 'HTTPS cert not stored yet');
-    parts.push(s.disk?.fullchain && s.disk?.privkey ? 'nginx TLS files: present' : 'nginx TLS files: missing');
-    if (s.meta?.validTo) parts.push(`expires ${s.meta.validTo}`);
+    parts.push(s.stored ? 'Saved in settings' : 'Not saved in settings yet');
+    parts.push(s.disk?.fullchain && s.disk?.privkey ? 'PEM files on disk: yes' : 'PEM files on disk: no');
+    if (s.meta?.subject) parts.push(`saved cert: ${s.meta.subject}`);
+    if (s.diskMeta?.subject) parts.push(`on-disk cert (what nginx reads after restart): ${s.diskMeta.subject}`);
+    if (s.filesMatchStored) parts.push('disk matches saved');
+    else if (s.stored && s.diskMeta) parts.push('disk does NOT match saved — Save + Apply again');
+    if (s.reloadNginxHint) parts.push(s.reloadNginxHint);
     node.textContent = parts.join(' · ');
+    node.className = s.stored && s.diskMeta && !s.filesMatchStored ? 'help err' : 'help';
   }
 
   async function loadSettings() {
@@ -120,6 +125,8 @@
     say('settingsMsg', msg, true);
   });
   $('applyHttps').onclick = e => guarded(e.target, 'settingsMsg', async () => {
+    model = await api('PUT', '/settings', { values: collect() });
+    renderSettings();
     const d = await api('POST', '/tls/apply', {});
     model.tlsStatus = d.tlsStatus;
     renderTlsStatus();

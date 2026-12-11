@@ -43,7 +43,7 @@ const FIELDS = [
   { path: 'sms.httpToken', group: 'SMS', label: 'HTTP gateway token', type: 'password', secret: true, def: '' },
   // HTTPS (nginx)
   { path: 'tls.fullchainPem', group: 'HTTPS (nginx)', label: 'TLS certificate (fullchain PEM)', type: 'textarea', secret: true, def: '', help: 'Paste the server cert + intermediate CAs (fullchain.pem). Saved encrypted in MySQL; written to nginx/tls on save/apply.' },
-  { path: 'tls.privkeyPem', group: 'HTTPS (nginx)', label: 'TLS private key (PEM)', type: 'textarea', secret: true, def: '', help: 'Paste privkey.pem. After saving, restart nginx: docker compose restart nginx' },
+  { path: 'tls.privkeyPem', group: 'HTTPS (nginx)', label: 'TLS private key (PEM)', type: 'textarea', secret: true, def: '', help: 'Paste privkey.pem, click Save settings, then Apply HTTPS. Always run docker-compose restart nginx on the server afterward.' },
   // Policy
   { path: 'passwordMinLength', group: 'Password policy', label: 'Minimum password length', type: 'int', min: 8, max: 64, def: 12 },
 ];
