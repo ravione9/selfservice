@@ -36,12 +36,25 @@ const REJECT_NOTES = {
   disabled: 'Account disabled in AD.',
   blocked_ou: 'User DN matches a blocked OU/DN part.',
   no_mobile: 'User told: mobile not registered — contact IT.',
-  not_found: 'User not found or not unique in AD.',
-  ambiguous: 'Multiple AD matches for this login.',
+  not_found: 'User told: account not found in AD.',
+  ambiguous: 'User told: ambiguous login in AD.',
+};
+
+const USER_FACING_REJECT = {
+  not_found: 'User not found. Check your username or email address, or contact IT.',
+  ambiguous: 'Multiple accounts match this login. Contact IT for help.',
+  no_mobile:
+    'Mobile number is not registered for your account. Please contact IT to add your mobile number in Active Directory.',
 };
 
 function rejectReasonNote(reason) {
   return REJECT_NOTES[reason] || reason;
+}
+
+function userRejectResponse(reason) {
+  const error = USER_FACING_REJECT[reason];
+  if (!error) return null;
+  return { status: 400, body: { error } };
 }
 
 function checkPassword(pw, sam) {
@@ -58,7 +71,7 @@ function checkPassword(pw, sam) {
   return null;
 }
 
-// Step 1: request an OTP. Response is identical whether or not the user exists.
+// Step 1: request an OTP. Some ineligible cases return a clear error; others stay generic (no enumeration).
 app.post('/api/otp/request', limiter(10), async (req, res) => {
   const { username } = req.body || {};
   const generic = (requestId) => res.json({
@@ -87,11 +100,8 @@ app.post('/api/otp/request', limiter(10), async (req, res) => {
         note: rejectReasonNote(reason),
         ip: req.ip,
       });
-      if (reason === 'no_mobile') {
-        return res.status(400).json({
-          error: 'Mobile number is not registered for your account. Please contact IT to add your mobile number in Active Directory.',
-        });
-      }
+      const userMsg = userRejectResponse(reason);
+      if (userMsg) return res.status(userMsg.status).json(userMsg.body);
       return generic(crypto.randomUUID());
     }
 
