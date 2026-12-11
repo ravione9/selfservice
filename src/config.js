@@ -7,12 +7,16 @@ const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   trustProxy: process.env.TRUST_PROXY === 'true',
   appSecret: process.env.APP_SECRET,
-  ad: {}, otp: {}, sms: {}, tls: {},
+  ad: {}, otp: {}, sms: {}, tls: {}, branding: {},
   passwordMinLength: 12,
 };
 
 // Field catalogue: drives defaults, validation, storage and the admin form.
 const FIELDS = [
+  // Branding
+  { path: 'branding.logoUrl', group: 'Branding', label: 'Logo URL (optional)', type: 'string', def: '', ph: 'https://cdn.example.com/logo.svg', help: 'If set, used instead of an uploaded file. Leave empty to use upload or default logo.svg.' },
+  { path: 'branding.logoMime', group: 'Branding', label: 'Logo MIME', type: 'string', def: '', hidden: true },
+  { path: 'branding.logoData', group: 'Branding', label: 'Logo data', type: 'string', secret: true, def: '', hidden: true },
   // Active Directory
   { path: 'ad.url', group: 'Active Directory', label: 'LDAPS server URL', type: 'string', def: '', ph: 'ldaps://dc01.corp.example.com:636', help: 'Must start with ldaps:// (AD only allows password changes over TLS).' },
   { path: 'ad.baseDn', group: 'Active Directory', label: 'Base DN', type: 'string', def: '', ph: 'DC=corp,DC=example,DC=com' },
@@ -31,21 +35,21 @@ const FIELDS = [
   { path: 'otp.cooldown', group: 'OTP', label: 'Resend cooldown (seconds)', type: 'int', min: 0, max: 600, def: 60 },
   { path: 'otp.resetTokenTtl', group: 'OTP', label: 'Reset window after OTP (seconds)', type: 'int', min: 60, max: 1800, def: 300 },
   // SMS
-  { path: 'sms.provider', group: 'SMS', label: 'SMS provider', type: 'select', options: ['console', 'twilio', 'http', 'bridge'], def: 'console', help: 'console = log only (testing). bridge = Lenskart Bridge Communication Service (OTP API).' },
-  { path: 'sms.defaultCountryCode', group: 'SMS', label: 'Default country code', type: 'string', def: '+91' },
-  { path: 'sms.bridgeAuthUrl', group: 'SMS', label: 'Bridge auth URL', type: 'string', def: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v1/create-auth-token', ph: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v1/create-auth-token', help: 'Testing: use preprod. GET with header seed_token; returns a JWT for the send API.' },
-  { path: 'sms.bridgeSendUrl', group: 'SMS', label: 'Bridge send URL', type: 'string', def: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v4/communication-api/6cdaeb88cda6a45a68beccab/IN/en', ph: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v4/communication-api/…/IN/en', help: 'Testing: use preprod (same host as auth). POST { payload: { mobile, otp, communication_type } } with header token.' },
-  { path: 'sms.bridgeSeedToken', group: 'SMS', label: 'Bridge seed token', type: 'password', secret: true, def: '' },
-  { path: 'sms.twilioSid', group: 'SMS', label: 'Twilio Account SID', type: 'string', def: '' },
-  { path: 'sms.twilioToken', group: 'SMS', label: 'Twilio Auth Token', type: 'password', secret: true, def: '' },
-  { path: 'sms.twilioFrom', group: 'SMS', label: 'Twilio From number', type: 'string', def: '' },
-  { path: 'sms.httpUrl', group: 'SMS', label: 'HTTP gateway URL', type: 'string', def: '', help: 'POST JSON {to, message} with Bearer token.' },
-  { path: 'sms.httpToken', group: 'SMS', label: 'HTTP gateway token', type: 'password', secret: true, def: '' },
+  { path: 'sms.provider', group: 'SMS (OTP delivery)', label: 'SMS provider', type: 'select', options: ['console', 'twilio', 'http', 'bridge'], def: 'console', help: 'console = log only (testing). bridge = Lenskart Bridge Communication Service (OTP API).' },
+  { path: 'sms.defaultCountryCode', group: 'SMS (OTP delivery)', label: 'Default country code', type: 'string', def: '+91' },
+  { path: 'sms.bridgeAuthUrl', group: 'SMS (OTP delivery)', label: 'Bridge auth URL', type: 'string', def: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v1/create-auth-token', ph: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v1/create-auth-token', help: 'Testing: use preprod. GET with header seed_token; returns a JWT for the send API.' },
+  { path: 'sms.bridgeSendUrl', group: 'SMS (OTP delivery)', label: 'Bridge send URL', type: 'string', def: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v4/communication-api/6cdaeb88cda6a45a68beccab/IN/en', ph: 'https://bridge-communication-service-intnl.preprod.lenskart.com/api/v4/communication-api/…/IN/en', help: 'Testing: use preprod (same host as auth). POST { payload: { mobile, otp, communication_type } } with header token.' },
+  { path: 'sms.bridgeSeedToken', group: 'SMS (OTP delivery)', label: 'Bridge seed token', type: 'password', secret: true, def: '' },
+  { path: 'sms.twilioSid', group: 'SMS (OTP delivery)', label: 'Twilio Account SID', type: 'string', def: '' },
+  { path: 'sms.twilioToken', group: 'SMS (OTP delivery)', label: 'Twilio Auth Token', type: 'password', secret: true, def: '' },
+  { path: 'sms.twilioFrom', group: 'SMS (OTP delivery)', label: 'Twilio From number', type: 'string', def: '' },
+  { path: 'sms.httpUrl', group: 'SMS (OTP delivery)', label: 'HTTP gateway URL', type: 'string', def: '', help: 'POST JSON {to, message} with Bearer token.' },
+  { path: 'sms.httpToken', group: 'SMS (OTP delivery)', label: 'HTTP gateway token', type: 'password', secret: true, def: '' },
   // HTTPS (nginx)
   { path: 'tls.fullchainPem', group: 'HTTPS (nginx)', label: 'TLS certificate (fullchain PEM)', type: 'textarea', secret: true, def: '', help: 'Paste the server cert + intermediate CAs (fullchain.pem). Saved encrypted in MySQL; written to nginx/tls on save/apply.' },
   { path: 'tls.privkeyPem', group: 'HTTPS (nginx)', label: 'TLS private key (PEM)', type: 'textarea', secret: true, def: '', help: 'Paste privkey.pem, click Save settings, then Apply HTTPS. Always run docker-compose restart nginx on the server afterward.' },
   // Policy
-  { path: 'passwordMinLength', group: 'Password policy', label: 'Minimum password length', type: 'int', min: 8, max: 64, def: 12 },
+  { path: 'passwordMinLength', group: 'Password policy', label: 'Minimum password length', type: 'int', min: 8, max: 64, def: 12, help: 'Users must also meet app rules: 3 of 4 character types (lower, upper, digit, symbol), no username in password. AD may enforce history and extra rules.' },
 ];
 
 const FIELD_BY_PATH = Object.fromEntries(FIELDS.map(f => [f.path, f]));
@@ -99,10 +103,12 @@ function validateValue(f, v) {
   if ((f.path === 'sms.httpUrl' || f.path === 'sms.bridgeAuthUrl' || f.path === 'sms.bridgeSendUrl') && v && !/^https?:\/\/[^\s]+$/i.test(v)) {
     throw new Error(`${f.label} must be http(s)://`);
   }
+  if (f.path === 'branding.logoUrl' && v && !/^https?:\/\/[^\s]+$/i.test(v)) throw new Error('Logo URL must start with http:// or https://');
   if (f.path === 'ad.caPem' && v.trim() && !/-----BEGIN CERTIFICATE-----/.test(v)) throw new Error('CA certificate must be in PEM format');
   if (f.path === 'tls.fullchainPem' && v.trim() && !/-----BEGIN CERTIFICATE-----/.test(v)) throw new Error('TLS certificate must be PEM format');
   if (f.path === 'tls.privkeyPem' && v.trim() && !/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/.test(v)) throw new Error('TLS private key must be PEM format');
-  if (v.length > (f.type === 'textarea' ? 20000 : 500)) throw new Error(`${f.label}: too long`);
+  if (f.path === 'branding.logoData' && v.length > 900000) throw new Error('Logo file too large.');
+  if (v.length > (f.type === 'textarea' ? 20000 : f.path === 'branding.logoData' ? 900000 : 500)) throw new Error(`${f.label}: too long`);
   return f.type === 'textarea' ? v.trim() : v.trim();
 }
 
@@ -113,6 +119,11 @@ async function save(patch) {
   for (const [path, v] of Object.entries(patch || {})) {
     const f = FIELD_BY_PATH[path];
     if (!f) continue;
+    if (String(v) === '' && (path === 'branding.logoData' || path === 'branding.logoMime')) {
+      await pool.query('DELETE FROM settings WHERE `key` = ?', [path]);
+      changed.push(path);
+      continue;
+    }
     if (f.secret) {
       if (typeof v === 'string' && v !== '') {
         writes.push([path, encrypt(validateValue(f, v), config.appSecret)]);
@@ -138,8 +149,8 @@ function forAdmin() {
     const v = getPath(config, f.path);
     if (f.secret) { values[f.path] = ''; secretsSet[f.path] = !!v; } else values[f.path] = v;
   }
-  const fields = FIELDS.map(({ path, group, label, type, options, help, ph, min, max, secret }) =>
-    ({ path, group, label, type, options, help, ph, min, max, secret: !!secret }));
+  const fields = FIELDS.filter(f => !f.hidden).map(({ path, group, label, type, options, help, ph, min, max, secret, def }) =>
+    ({ path, group, label, type, options, help, ph, min, max, secret: !!secret, def }));
   return { fields, values, secretsSet };
 }
 

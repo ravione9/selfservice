@@ -12,6 +12,8 @@ const ad = require('./ad');
 const otp = require('./otp');
 const sms = require('./sms');
 const { audit } = require('./audit');
+const { getPolicy, checkPassword } = require('./password-policy');
+const logoStore = require('./logo-store');
 
 if (!config.appSecret || config.appSecret.length < 32) {
   console.error('APP_SECRET env var is required (min 32 chars).'); process.exit(1);
@@ -57,19 +59,15 @@ function userRejectResponse(reason) {
   return { status: 400, body: { error } };
 }
 
-function checkPassword(pw, sam) {
-  if (typeof pw !== 'string') return 'Invalid password.';
-  if (pw.length < config.passwordMinLength) return `Password must be at least ${config.passwordMinLength} characters.`;
-  if (pw.length > 128) return 'Password is too long.';
-  let classes = 0;
-  if (/[a-z]/.test(pw)) classes++;
-  if (/[A-Z]/.test(pw)) classes++;
-  if (/\d/.test(pw)) classes++;
-  if (/[^A-Za-z0-9]/.test(pw)) classes++;
-  if (classes < 3) return 'Use at least 3 of: lowercase, uppercase, digits, symbols.';
-  if (sam && pw.toLowerCase().includes(sam.toLowerCase())) return 'Password must not contain your username.';
-  return null;
-}
+app.get('/api/password/policy', (_req, res) => {
+  res.json(getPolicy(config));
+});
+
+app.get('/api/branding', async (_req, res) => {
+  res.json({ logoUrl: await logoStore.publicLogoUrl(config) });
+});
+
+app.get('/branding/logo', logoStore.serveLogo());
 
 // Step 1: request an OTP. Some ineligible cases return a clear error; others stay generic (no enumeration).
 app.post('/api/otp/request', limiter(10), async (req, res) => {
@@ -179,7 +177,7 @@ app.post('/api/password/reset', limiter(10), async (req, res) => {
     return res.status(400).json({ error: 'Session expired. Start again.' });
   }
 
-  const problem = checkPassword(newPassword, t.sam);
+  const problem = checkPassword(newPassword, { minLength: config.passwordMinLength, sam: t.sam });
   if (problem) {
     auditUserPasswordReset(t.sam, {
       passwordChanged: false,
@@ -233,6 +231,11 @@ app.use((err, _req, res, _next) => {
 (async () => {
   await db.init();
   await settings.load();
+  try {
+    await logoStore.applyFromConfig(config);
+  } catch (e) {
+    console.warn('Branding logo not applied on startup:', e.message);
+  }
   try {
     const tlsStore = require('./tls-store');
     const applied = await tlsStore.applyFromConfig(config);

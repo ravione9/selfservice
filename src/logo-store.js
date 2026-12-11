@@ -1,0 +1,126 @@
+const crypto = require('crypto');
+const fs = require('fs').promises;
+const path = require('path');
+
+const BRAND_DIR = process.env.BRANDING_DIR || path.join(__dirname, '..', 'public', 'branding');
+const LOGO_NAME = 'custom-logo';
+const MAX_BYTES = 512 * 1024;
+
+const MIME_EXT = {
+  'image/svg+xml': 'svg',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+function mimeFromBuffer(buf, name = '') {
+  if (buf[0] === 0x89 && buf[1] === 0x50) return 'image/png';
+  if (buf[0] === 0xff && buf[1] === 0xd8) return 'image/jpeg';
+  if (buf[0] === 0x47 && buf[1] === 0x49) return 'image/gif';
+  if (buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP') return 'image/webp';
+  const text = buf.slice(0, 200).toString('utf8').trim();
+  if (text.startsWith('<svg') || (text.includes('<svg') && name.toLowerCase().endsWith('.svg'))) return 'image/svg+xml';
+  return null;
+}
+
+function validateLogoBuffer(buf, mime) {
+  if (!buf || !buf.length) throw new Error('Logo file is empty.');
+  if (buf.length > MAX_BYTES) throw new Error('Logo must be 512 KB or smaller.');
+  if (!MIME_EXT[mime]) throw new Error('Logo must be SVG, PNG, JPEG, WebP, or GIF.');
+  if (mime === 'image/svg+xml') {
+    const text = buf.toString('utf8');
+    if (/<script/i.test(text)) throw new Error('SVG logo cannot contain script tags.');
+  }
+}
+
+async function writeCustomLogo(buf, mime) {
+  validateLogoBuffer(buf, mime);
+  const ext = MIME_EXT[mime];
+  await fs.mkdir(BRAND_DIR, { recursive: true });
+  const filePath = path.join(BRAND_DIR, `${LOGO_NAME}.${ext}`);
+  for (const e of Object.values(MIME_EXT)) {
+    try { await fs.unlink(path.join(BRAND_DIR, `${LOGO_NAME}.${e}`)); } catch { /* ignore */ }
+  }
+  await fs.writeFile(filePath, buf);
+  return { filePath, mime, size: buf.length };
+}
+
+async function clearCustomLogo() {
+  for (const e of Object.values(MIME_EXT)) {
+    try { await fs.unlink(path.join(BRAND_DIR, `${LOGO_NAME}.${e}`)); } catch { /* ignore */ }
+  }
+}
+
+async function findCustomOnDisk() {
+  for (const [mime, ext] of Object.entries(MIME_EXT)) {
+    const p = path.join(BRAND_DIR, `${LOGO_NAME}.${ext}`);
+    try {
+      const buf = await fs.readFile(p);
+      return { path: p, mime, buf };
+    } catch { /* try next */ }
+  }
+  return null;
+}
+
+function fingerprint(buf) {
+  if (!buf) return '0';
+  return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
+}
+
+async function applyFromConfig(config) {
+  const b64 = config.branding?.logoData;
+  const mime = config.branding?.logoMime;
+  if (!b64 || !mime) {
+    return { applied: false, reason: 'No custom logo saved.' };
+  }
+  const buf = Buffer.from(b64, 'base64');
+  const written = await writeCustomLogo(buf, mime);
+  return { applied: true, ...written };
+}
+
+async function status(config) {
+  const disk = await findCustomOnDisk();
+  const stored = !!(config.branding?.logoData && config.branding?.logoMime);
+  return {
+    stored,
+    onDisk: !!disk,
+    mime: disk?.mime || config.branding?.logoMime || null,
+    size: disk?.buf?.length || 0,
+    logoUrl: config.branding?.logoUrl || '',
+  };
+}
+
+/** Public logo URL for HTML img src (external URL, custom file, or default). */
+async function publicLogoUrl(config) {
+  const external = String(config.branding?.logoUrl || '').trim();
+  if (external) {
+    if (!/^https?:\/\/[^\s]+$/i.test(external)) return '/logo.svg';
+    return external;
+  }
+  const disk = await findCustomOnDisk();
+  if (disk) return `/branding/logo?v=${fingerprint(disk.buf)}`;
+  return '/logo.svg';
+}
+
+function serveLogo() {
+  return async (_req, res) => {
+    const disk = await findCustomOnDisk();
+    if (!disk) return res.redirect(302, '/logo.svg');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.type(disk.mime);
+    return res.send(disk.buf);
+  };
+}
+
+module.exports = {
+  applyFromConfig,
+  clearCustomLogo,
+  findCustomOnDisk,
+  publicLogoUrl,
+  serveLogo,
+  status,
+  writeCustomLogo,
+  MIME_EXT,
+  mimeFromBuffer,
+};

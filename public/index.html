@@ -4,114 +4,253 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reset Password</title>
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="admin.css?v=10">
 </head>
 <body>
-<button id="adminBtn" class="admin-btn" type="button">Admin Login</button>
+<div class="reset-page" id="publicMain">
+  <header class="reset-header">
+    <img src="logo.svg" alt="Company logo" class="reset-logo" width="180" height="40" data-site-logo>
+    <button id="adminBtn" class="reset-admin-link" type="button">Admin</button>
+  </header>
 
-<main class="center">
-  <div class="card">
-    <h1>Reset your password</h1>
-    <p class="sub">Verify with a one-time code sent to your registered mobile.</p>
+  <div class="reset-shell">
+    <aside class="reset-hero" aria-hidden="false">
+      <span class="reset-hero-badge">Self-service</span>
+      <h1>Reset your password</h1>
+      <p class="reset-hero-lead">Verify your account with a one-time code sent to your registered mobile number, then choose a new password.</p>
+      <ol class="reset-steps" id="stepProgress">
+        <li class="active" data-step="1">
+          <span class="reset-step-num">1</span>
+          <span class="reset-step-text"><strong>Your account</strong><span>Enter username or email</span></span>
+        </li>
+        <li data-step="2">
+          <span class="reset-step-num">2</span>
+          <span class="reset-step-text"><strong>Verify OTP</strong><span>Code from SMS</span></span>
+        </li>
+        <li data-step="3">
+          <span class="reset-step-num">3</span>
+          <span class="reset-step-text"><strong>New password</strong><span>Confirm and save</span></span>
+        </li>
+      </ol>
+    </aside>
 
-    <form id="s1" class="step active">
-      <label for="u">Username / email address</label>
-      <input id="u" type="text" autocomplete="username" placeholder="e.g. jane.doe or jane.doe@fos.lenskart.in" required>
-      <button class="primary">Send OTP</button>
-    </form>
+    <div class="reset-card">
+      <div class="reset-card-head" id="resetCardHead">
+        <h2 id="resetStepTitle">Step 1 — Send OTP</h2>
+        <p id="resetStepDesc">Use your AD username or email address on file.</p>
+      </div>
 
-    <form id="s2" class="step">
-      <label for="o">Enter the OTP sent to your mobile</label>
-      <input id="o" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
-      <button class="primary">Verify</button>
-    </form>
+      <form id="s1" class="step active">
+        <label for="u">Username / email address</label>
+        <input id="u" type="text" autocomplete="username" placeholder="e.g. jane.doe or jane.doe@fos.lenskart.in" required>
+        <button class="primary">Send OTP</button>
+      </form>
 
-    <form id="s3" class="step">
-      <label for="p1">New password</label>
-      <input id="p1" type="password" autocomplete="new-password" required>
-      <label for="p2">Confirm new password</label>
-      <input id="p2" type="password" autocomplete="new-password" required>
-      <button class="primary">Reset password</button>
-    </form>
+      <form id="s2" class="step">
+        <label for="o">Enter the OTP sent to your mobile</label>
+        <input id="o" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+        <button class="primary">Verify OTP</button>
+      </form>
 
-    <div id="msg" role="status"></div>
+      <form id="s3" class="step">
+        <aside class="policy-box" id="policyBox" aria-live="polite">
+          <p class="policy-box-title">Password requirements</p>
+          <ul class="policy-list" id="policyList"></ul>
+          <p class="policy-ad-note" id="policyAdNote"></p>
+        </aside>
+        <label for="p1">New password</label>
+        <input id="p1" type="password" autocomplete="new-password" required>
+        <label for="p2">Confirm new password</label>
+        <input id="p2" type="password" autocomplete="new-password" required>
+        <button class="primary" id="resetPwBtn">Reset password</button>
+      </form>
+
+      <div id="msg" role="status"></div>
+    </div>
   </div>
-</main>
 
-<!-- Admin login dialog -->
-<div id="loginModal" class="modal" hidden>
-  <form id="loginForm" class="card modal-card">
-    <h2>Admin login</h2>
+  <footer class="reset-foot">Having trouble? Contact your IT helpdesk — mobile must be registered in AD.</footer>
+</div>
+
+<div id="loginModal" class="admin-modal" hidden>
+  <form id="loginForm" class="admin-login-card">
+    <div class="admin-login-brand">
+      <img src="logo.svg" alt="Company logo" class="admin-login-logo-img" width="160" height="36" data-site-logo>
+      <h2>Admin sign in</h2>
+      <p>Self-service password reset console</p>
+    </div>
     <label for="au">Username</label>
     <input id="au" autocomplete="username" required>
     <label for="ap">Password</label>
     <input id="ap" type="password" autocomplete="current-password" required>
-    <div id="loginMsg" class="err" role="alert"></div>
-    <div class="row">
-      <button type="button" id="loginCancel" class="ghost">Cancel</button>
-      <button class="primary">Sign in</button>
+    <div id="loginMsg" class="admin-field-msg err" role="alert"></div>
+    <div class="admin-login-actions">
+      <button type="button" id="loginCancel" class="btn btn-secondary">Cancel</button>
+      <button class="btn btn-primary">Sign in</button>
     </div>
   </form>
 </div>
 
-<!-- Admin panel -->
-<section id="adminPanel" class="panel" hidden>
-  <header class="panel-head">
-    <strong>Admin Panel</strong>
-    <nav>
-      <button class="tab active" data-tab="tSettings">Settings</button>
-      <button class="tab" data-tab="tPassword">Change password</button>
-      <button class="tab" data-tab="tAudit">Audit log</button>
+<section id="adminPanel" class="admin-app" hidden>
+  <aside class="admin-sidebar">
+    <div class="admin-brand">
+      <img src="logo.svg" alt="Company logo" class="admin-sidebar-logo" width="150" height="34" data-site-logo>
+      <span class="admin-brand-text">Password reset<small>Administration</small></span>
+    </div>
+    <nav class="admin-nav" aria-label="Admin sections">
+      <button type="button" class="admin-nav-item active" data-tab="tSettings">
+        <span class="admin-nav-icon" aria-hidden="true">⚙</span>
+        <span class="admin-nav-label">Settings</span>
+      </button>
+      <button type="button" class="admin-nav-item" data-tab="tPassword">
+        <span class="admin-nav-icon" aria-hidden="true">🔒</span>
+        <span class="admin-nav-label">Change password</span>
+      </button>
+      <button type="button" class="admin-nav-item" data-tab="tAudit">
+        <span class="admin-nav-icon" aria-hidden="true">📋</span>
+        <span class="admin-nav-label">Audit log</span>
+      </button>
     </nav>
-    <span class="spacer"></span>
-    <span id="whoami"></span>
-    <button id="closePanel" class="ghost">Close</button>
-    <button id="logoutBtn" class="ghost">Logout</button>
-  </header>
+    <p class="admin-sidebar-foot">Secured session · LDAP &amp; SMS</p>
+  </aside>
 
-  <div id="mustChange" class="warn" hidden>You are using the default admin password. Please change it in the “Change password” tab.</div>
-
-  <div class="panel-body">
-    <div id="tSettings" class="tabpane active">
-      <form id="settingsForm"></form>
-      <div class="row sticky">
-        <button id="saveSettings" class="primary" type="button">Save settings</button>
-        <button id="testAd" class="ghost" type="button">Test AD connection</button>
-        <input id="testNum" placeholder="Mobile for test SMS" class="inline">
-        <button id="testSms" class="ghost" type="button">Send test SMS</button>
-        <button id="applyHttps" class="ghost" type="button">Apply HTTPS to nginx</button>
-        <span id="settingsMsg" role="status"></span>
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-topbar-titles">
+        <h1 id="adminPageTitle">Settings</h1>
+        <p id="adminPageSubtitle" class="admin-topbar-sub">Configure AD, SMS, TLS, and policies</p>
       </div>
-      <p id="tlsStatus" class="help" role="status"></p>
-    </div>
-
-    <div id="tPassword" class="tabpane">
-      <form id="pwForm" class="narrow">
-        <label for="cp">Current password</label>
-        <input id="cp" type="password" autocomplete="current-password" required>
-        <label for="np">New password</label>
-        <input id="np" type="password" autocomplete="new-password" required>
-        <label for="np2">Confirm new password</label>
-        <input id="np2" type="password" autocomplete="new-password" required>
-        <button class="primary">Change password</button>
-        <div id="pwMsg" role="status"></div>
-      </form>
-    </div>
-
-    <div id="tAudit" class="tabpane">
-      <div class="row">
-        <input id="auditSearch" type="search" placeholder="Search by email / login / username" class="inline" style="min-width:16rem">
-        <button id="searchAudit" class="ghost" type="button">Search</button>
-        <button id="refreshAudit" class="ghost" type="button">Refresh</button>
-        <button id="exportAudit" class="ghost" type="button">Export Excel</button>
+      <div class="admin-topbar-actions">
+        <span id="whoami" class="user-chip"></span>
+        <button type="button" id="closePanel" class="btn btn-secondary btn-sm">Back to site</button>
+        <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm">Sign out</button>
       </div>
-      <p class="help">OTP values appear for <code>otp_sent</code> / <code>test_otp_sent</code>. Password events show whether AD/admin password changed and the failure reason if not. <strong>Export Excel</strong> downloads CSV (opens in Excel); respects the search box (up to 10,000 rows).</p>
-      <div class="tablewrap"><table id="auditTable"></table></div>
+    </header>
+
+    <div id="mustChange" class="admin-alert" hidden>
+      <span class="admin-alert-icon" aria-hidden="true">⚠</span>
+      <div>
+        <strong>Default password in use</strong>
+        <p>Open <button type="button" class="admin-link-btn" data-goto="tPassword">Change password</button> and set a strong admin password.</p>
+      </div>
     </div>
+
+    <div class="admin-scroll">
+    <main class="admin-content">
+      <div id="tSettings" class="admin-page admin-page--settings active">
+        <div class="admin-card branding-card" id="brandingCard">
+          <h3 class="admin-card-title">Branding</h3>
+          <p class="admin-card-desc">Logo on the password reset page and admin UI. Set a public URL or upload SVG/PNG/JPEG (max 512 KB). URL overrides upload.</p>
+          <div class="branding-row">
+            <div class="branding-preview-pane">
+              <img id="logoPreview" src="logo.svg" alt="Logo preview" class="branding-preview" data-site-logo>
+            </div>
+            <div class="branding-actions">
+              <div id="brandingUrlSlot" class="branding-url-slot"></div>
+              <label class="btn btn-secondary btn-sm branding-upload-btn">
+                Upload logo
+                <input type="file" id="logoFile" accept="image/svg+xml,image/png,image/jpeg,image/webp,image/gif" hidden>
+              </label>
+              <button type="button" id="logoClear" class="btn btn-ghost btn-sm">Remove upload</button>
+              <p id="logoUploadMsg" class="admin-field-msg" role="status"></p>
+              <p class="help">Default fallback: <code>logo.svg</code> if no upload or URL. URL overrides upload.</p>
+            </div>
+          </div>
+        </div>
+        <form id="settingsForm" class="settings-stack"></form>
+        <div class="admin-card admin-card--tools">
+          <h3 class="admin-card-title">Health checks &amp; TLS</h3>
+          <p class="admin-card-desc">Test integrations without saving, or apply HTTPS certificates to nginx after saving PEM fields.</p>
+          <div class="tools-grid">
+            <button id="testAd" class="btn btn-secondary" type="button">Test AD connection</button>
+            <div class="tools-sms">
+              <input id="testNum" placeholder="+91 mobile for test SMS" class="tools-input">
+              <button id="testSms" class="btn btn-secondary" type="button">Send test SMS</button>
+            </div>
+            <button id="applyHttps" class="btn btn-secondary" type="button">Apply HTTPS to nginx</button>
+          </div>
+          <p id="tlsStatus" class="tls-status" role="status"></p>
+        </div>
+      </div>
+
+      <div id="tPassword" class="admin-page">
+        <div class="admin-card admin-card--narrow">
+          <h3 class="admin-card-title">Update admin password</h3>
+          <p class="admin-card-desc">A new password signs out all other admin sessions.</p>
+          <form id="pwForm" class="pw-form">
+            <aside class="policy-box policy-box--admin" id="adminPolicyBox">
+              <p class="policy-box-title">Password requirements</p>
+              <ul class="policy-list" id="adminPolicyList"></ul>
+            </aside>
+            <label for="cp">Current password</label>
+            <input id="cp" type="password" autocomplete="current-password" required>
+            <label for="np">New password</label>
+            <input id="np" type="password" autocomplete="new-password" required>
+            <label for="np2">Confirm new password</label>
+            <input id="np2" type="password" autocomplete="new-password" required>
+            <button class="btn btn-primary" id="adminPwBtn">Change password</button>
+            <div id="pwMsg" class="admin-field-msg" role="status"></div>
+          </form>
+        </div>
+      </div>
+
+      <div id="tAudit" class="admin-page admin-page--fluid">
+        <div class="audit-stats" id="auditStats">
+          <article class="stat-card">
+            <span class="stat-label">Rows loaded</span>
+            <strong class="stat-value" id="auditStatRows">—</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">OTP sent</span>
+            <strong class="stat-value" id="auditStatOtp">—</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Rejections / failures</span>
+            <strong class="stat-value stat-value--warn" id="auditStatFail">—</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Password resets</span>
+            <strong class="stat-value stat-value--ok" id="auditStatReset">—</strong>
+          </article>
+        </div>
+        <div class="admin-card audit-panel">
+          <div class="audit-panel-head">
+            <div>
+              <h3 class="admin-card-title">Event stream</h3>
+              <p class="admin-card-desc">Latest 200 rows · search matches email, login, username, or OTP text</p>
+            </div>
+            <div class="audit-toolbar">
+              <div class="search-wrap">
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input id="auditSearch" type="search" placeholder="Search audit log…" class="search-input">
+              </div>
+              <button id="searchAudit" class="btn btn-primary btn-sm" type="button">Search</button>
+              <button id="refreshAudit" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+              <button id="exportAudit" class="btn btn-secondary btn-sm" type="button">Export Excel</button>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table id="auditTable" class="audit-table"></table>
+          </div>
+          <p class="audit-footnote">Export downloads CSV (Excel-compatible), filtered by search, up to 10,000 rows. OTP column is populated for <code>otp_sent</code> and <code>test_otp_sent</code> events.</p>
+        </div>
+      </div>
+    </main>
+    </div>
+    <footer id="settingsSavebar" class="admin-savebar is-visible">
+      <span id="settingsMsg" class="admin-savebar-msg" role="status"></span>
+      <button id="saveSettings" class="btn btn-primary" type="button">Save settings</button>
+    </footer>
   </div>
 </section>
 
-<script src="app.js"></script>
-<script src="admin.js"></script>
+<script src="site-branding.js?v=10"></script>
+<script src="password-policy-ui.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="admin.js?v=10"></script>
 </body>
 </html>

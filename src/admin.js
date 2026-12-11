@@ -9,6 +9,7 @@ const { hashPassword, verifyPassword } = require('./crypto-util');
 const { audit } = require('./audit');
 const { auditRowsToCsv } = require('./audit-format');
 const tlsStore = require('./tls-store');
+const logoStore = require('./logo-store');
 
 const router = express.Router();
 // Express 4 does not catch rejected promises: forward them to the error handler.
@@ -56,12 +57,10 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many login attempts. Try again later.' },
 });
 
-function passwordProblem(pw) {
-  if (typeof pw !== 'string' || pw.length < 10) return 'New password must be at least 10 characters.';
-  if (pw.length > 128) return 'New password is too long.';
-  let c = 0;
-  if (/[a-z]/.test(pw)) c++; if (/[A-Z]/.test(pw)) c++; if (/\d/.test(pw)) c++; if (/[^A-Za-z0-9]/.test(pw)) c++;
-  return c < 3 ? 'Use at least 3 of: lowercase, uppercase, digits, symbols.' : null;
+const { checkPassword } = require('./password-policy');
+
+function passwordProblem(pw, username) {
+  return checkPassword(pw, { minLength: settings.config.passwordMinLength, sam: username });
 }
 
 router.post('/login', loginLimiter, async (req, res) => {
@@ -106,6 +105,8 @@ router.get('/settings', requireAdmin, async (_req, res) => {
   res.json({
     ...settings.forAdmin(),
     tlsStatus: await tlsStore.status(settings.config),
+    brandingStatus: await logoStore.status(settings.config),
+    publicLogoUrl: await logoStore.publicLogoUrl(settings.config),
   });
 });
 
@@ -131,11 +132,58 @@ router.put('/settings', requireAdmin, async (req, res) => {
         return res.status(400).json({ error: `HTTPS certificate: ${e.message}` });
       }
     }
+    if (changed.includes('branding.logoUrl') || changed.some(p => p.startsWith('branding.logo'))) {
+      try { await logoStore.applyFromConfig(settings.config); } catch { /* upload handles write */ }
+    }
     res.json({
       ok: true,
       tlsNote,
       tlsStatus: await tlsStore.status(settings.config),
+      brandingStatus: await logoStore.status(settings.config),
+      publicLogoUrl: await logoStore.publicLogoUrl(settings.config),
       ...settings.forAdmin(),
+    });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+router.post('/branding/logo', requireAdmin, async (req, res) => {
+  try {
+    const { data, filename } = req.body || {};
+    if (typeof data !== 'string' || !data) return res.status(400).json({ error: 'No file data.' });
+    const buf = Buffer.from(data, 'base64');
+    let mime = logoStore.mimeFromBuffer(buf, String(filename || ''));
+    if (!mime && String(filename || '').toLowerCase().endsWith('.svg')) mime = 'image/svg+xml';
+    if (!mime) return res.status(400).json({ error: 'Unsupported image type. Use SVG, PNG, JPEG, WebP, or GIF.' });
+    await logoStore.writeCustomLogo(buf, mime);
+    await settings.save({
+      'branding.logoData': buf.toString('base64'),
+      'branding.logoMime': mime,
+      'branding.logoUrl': '',
+    });
+    audit('settings_changed', { username: req.admin.username, ip: req.ip, fields: ['branding.logo'] });
+    res.json({
+      ok: true,
+      brandingStatus: await logoStore.status(settings.config),
+      publicLogoUrl: await logoStore.publicLogoUrl(settings.config),
+      message: 'Logo saved. Refresh the password reset page to see it.',
+    });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+router.delete('/branding/logo', requireAdmin, async (req, res) => {
+  try {
+    await logoStore.clearCustomLogo();
+    await settings.save({ 'branding.logoData': '', 'branding.logoMime': '' });
+    audit('settings_changed', { username: req.admin.username, ip: req.ip, fields: ['branding.logo_cleared'] });
+    res.json({
+      ok: true,
+      brandingStatus: await logoStore.status(settings.config),
+      publicLogoUrl: await logoStore.publicLogoUrl(settings.config),
+      message: 'Custom logo removed. Using logo URL or default logo.svg.',
     });
   } catch (e) {
     res.status(400).json({ error: e.message });
@@ -181,7 +229,7 @@ router.post('/password', requireAdmin, async (req, res) => {
   if (!rows[0] || typeof currentPassword !== 'string' || !(await verifyPassword(currentPassword, rows[0].password_hash))) {
     return fail('wrong_current_password', 'Admin password not changed — current password incorrect.', 'Current password is incorrect.');
   }
-  const problem = passwordProblem(newPassword);
+  const problem = passwordProblem(newPassword, req.admin.username);
   if (problem) return fail('policy_validation', `Admin password not changed — ${problem}`, problem);
   if (newPassword === currentPassword) {
     return fail('same_password', 'Admin password not changed — new password must differ.', 'New password must differ from the current one.');
