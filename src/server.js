@@ -22,7 +22,7 @@ if (!config.appSecret || config.appSecret.length < 32) {
 const app = express();
 if (config.trustProxy) app.set('trust proxy', 1);
 app.use(helmet());
-app.use(express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/api/admin', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, adminRouter);
 
@@ -67,7 +67,7 @@ app.get('/api/branding', async (_req, res) => {
   res.json({ logoUrl: await logoStore.publicLogoUrl(config) });
 });
 
-app.get('/branding/logo', logoStore.serveLogo());
+app.get('/branding/logo', logoStore.serveLogo(() => config));
 
 // Step 1: request an OTP. Some ineligible cases return a clear error; others stay generic (no enumeration).
 app.post('/api/otp/request', limiter(10), async (req, res) => {

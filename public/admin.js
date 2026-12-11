@@ -25,7 +25,15 @@
       body: body ? JSON.stringify(body) : undefined,
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { const err = new Error(d.error || 'Request failed.'); err.status = r.status; throw err; }
+    if (!r.ok) {
+      const msg = d.error
+        || (r.status === 413 ? 'Upload too large. Use an image under 512 KB.' : null)
+        || (r.status === 401 ? 'Session expired. Sign in again.' : null)
+        || `Request failed (${r.status}).`;
+      const err = new Error(msg);
+      err.status = r.status;
+      throw err;
+    }
     return d;
   }
 

@@ -27,11 +27,15 @@ services:
       TRUST_PROXY: "true"
       DB_HOST: mysql
       NGINX_TLS_DIR: /app/nginx-tls
+      BRANDING_DIR: /app/branding-data
     volumes:
       - ./nginx/tls:/app/nginx-tls:rw
+      - ./data/branding:/app/branding-data:rw
     depends_on:
       mysql:
         condition: service_healthy
+    ports:
+      - "3000:3000"
     expose:
       - "3000"
     read_only: true

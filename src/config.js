@@ -107,8 +107,11 @@ function validateValue(f, v) {
   if (f.path === 'ad.caPem' && v.trim() && !/-----BEGIN CERTIFICATE-----/.test(v)) throw new Error('CA certificate must be in PEM format');
   if (f.path === 'tls.fullchainPem' && v.trim() && !/-----BEGIN CERTIFICATE-----/.test(v)) throw new Error('TLS certificate must be PEM format');
   if (f.path === 'tls.privkeyPem' && v.trim() && !/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/.test(v)) throw new Error('TLS private key must be PEM format');
-  if (f.path === 'branding.logoData' && v.length > 900000) throw new Error('Logo file too large.');
-  if (v.length > (f.type === 'textarea' ? 20000 : f.path === 'branding.logoData' ? 900000 : 500)) throw new Error(`${f.label}: too long`);
+  if (f.path === 'branding.logoData') {
+    if (typeof v !== 'string' || v.length > 900000) throw new Error('Logo file too large.');
+    return v;
+  }
+  if (v.length > (f.type === 'textarea' ? 20000 : 500)) throw new Error(`${f.label}: too long`);
   return f.type === 'textarea' ? v.trim() : v.trim();
 }
 

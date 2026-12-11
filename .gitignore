@@ -3,6 +3,7 @@ logs/
 .env
 nginx/tls/*.pem
 public/branding/custom-logo.*
+data/branding/custom-logo.*
 !nginx/tls/.gitkeep
 certs/
 *.log

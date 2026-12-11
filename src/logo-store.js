@@ -34,21 +34,16 @@ function validateLogoBuffer(buf, mime) {
   }
 }
 
-async function writeCustomLogo(buf, mime) {
-  validateLogoBuffer(buf, mime);
-  const ext = MIME_EXT[mime];
-  await fs.mkdir(BRAND_DIR, { recursive: true });
-  const filePath = path.join(BRAND_DIR, `${LOGO_NAME}.${ext}`);
-  for (const e of Object.values(MIME_EXT)) {
-    try { await fs.unlink(path.join(BRAND_DIR, `${LOGO_NAME}.${e}`)); } catch { /* ignore */ }
-  }
-  await fs.writeFile(filePath, buf);
-  return { filePath, mime, size: buf.length };
-}
-
-async function clearCustomLogo() {
-  for (const e of Object.values(MIME_EXT)) {
-    try { await fs.unlink(path.join(BRAND_DIR, `${LOGO_NAME}.${e}`)); } catch { /* ignore */ }
+function bufferFromConfig(config) {
+  const b64 = config?.branding?.logoData;
+  const mime = config?.branding?.logoMime;
+  if (!b64 || !mime) return null;
+  try {
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length) return null;
+    return { buf, mime };
+  } catch {
+    return null;
   }
 }
 
@@ -63,53 +58,85 @@ async function findCustomOnDisk() {
   return null;
 }
 
+async function resolveCustomLogo(config) {
+  const disk = await findCustomOnDisk();
+  if (disk) return disk;
+  const fromDb = bufferFromConfig(config);
+  if (fromDb) return fromDb;
+  return null;
+}
+
+async function writeCustomLogo(buf, mime) {
+  validateLogoBuffer(buf, mime);
+  const ext = MIME_EXT[mime];
+  try {
+    await fs.mkdir(BRAND_DIR, { recursive: true });
+    const filePath = path.join(BRAND_DIR, `${LOGO_NAME}.${ext}`);
+    for (const e of Object.values(MIME_EXT)) {
+      try { await fs.unlink(path.join(BRAND_DIR, `${LOGO_NAME}.${e}`)); } catch { /* ignore */ }
+    }
+    await fs.writeFile(filePath, buf);
+    return { filePath, mime, size: buf.length, diskWritten: true };
+  } catch (e) {
+    if (e.code === 'EROFS' || e.code === 'EACCES' || e.code === 'EPERM') {
+      return { mime, size: buf.length, diskWritten: false };
+    }
+    throw new Error(`Could not write logo file: ${e.message}`);
+  }
+}
+
+async function clearCustomLogo() {
+  for (const e of Object.values(MIME_EXT)) {
+    try { await fs.unlink(path.join(BRAND_DIR, `${LOGO_NAME}.${e}`)); } catch { /* ignore */ }
+  }
+}
+
 function fingerprint(buf) {
   if (!buf) return '0';
   return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
 }
 
 async function applyFromConfig(config) {
-  const b64 = config.branding?.logoData;
-  const mime = config.branding?.logoMime;
-  if (!b64 || !mime) {
+  const fromDb = bufferFromConfig(config);
+  if (!fromDb) {
     return { applied: false, reason: 'No custom logo saved.' };
   }
-  const buf = Buffer.from(b64, 'base64');
-  const written = await writeCustomLogo(buf, mime);
-  return { applied: true, ...written };
+  const written = await writeCustomLogo(fromDb.buf, fromDb.mime);
+  return { applied: true, diskWritten: written.diskWritten, ...written };
 }
 
 async function status(config) {
   const disk = await findCustomOnDisk();
-  const stored = !!(config.branding?.logoData && config.branding?.logoMime);
+  const fromDb = bufferFromConfig(config);
+  const stored = !!fromDb;
   return {
     stored,
     onDisk: !!disk,
-    mime: disk?.mime || config.branding?.logoMime || null,
-    size: disk?.buf?.length || 0,
+    mime: disk?.mime || fromDb?.mime || null,
+    size: disk?.buf?.length || fromDb?.buf?.length || 0,
     logoUrl: config.branding?.logoUrl || '',
   };
 }
 
-/** Public logo URL for HTML img src (external URL, custom file, or default). */
 async function publicLogoUrl(config) {
   const external = String(config.branding?.logoUrl || '').trim();
   if (external) {
     if (!/^https?:\/\/[^\s]+$/i.test(external)) return '/logo.svg';
     return external;
   }
-  const disk = await findCustomOnDisk();
-  if (disk) return `/branding/logo?v=${fingerprint(disk.buf)}`;
+  const custom = await resolveCustomLogo(config);
+  if (custom) return `/branding/logo?v=${fingerprint(custom.buf)}`;
   return '/logo.svg';
 }
 
-function serveLogo() {
+function serveLogo(getConfig) {
   return async (_req, res) => {
-    const disk = await findCustomOnDisk();
-    if (!disk) return res.redirect(302, '/logo.svg');
+    const config = typeof getConfig === 'function' ? getConfig() : getConfig;
+    const custom = await resolveCustomLogo(config);
+    if (!custom) return res.redirect(302, '/logo.svg');
     res.set('Cache-Control', 'public, max-age=300');
-    res.type(disk.mime);
-    return res.send(disk.buf);
+    res.type(custom.mime);
+    return res.send(custom.buf);
   };
 }
 
@@ -123,4 +150,5 @@ module.exports = {
   writeCustomLogo,
   MIME_EXT,
   mimeFromBuffer,
+  bufferFromConfig,
 };

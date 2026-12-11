@@ -13,7 +13,7 @@ const logoStore = require('./logo-store');
 
 const router = express.Router();
 // Express 4 does not catch rejected promises: forward them to the error handler.
-for (const m of ['get', 'post', 'put']) {
+for (const m of ['get', 'post', 'put', 'delete']) {
   const orig = router[m].bind(router);
   router[m] = (p, ...h) => orig(p, ...h.map(fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)));
 }
@@ -156,18 +156,20 @@ router.post('/branding/logo', requireAdmin, async (req, res) => {
     let mime = logoStore.mimeFromBuffer(buf, String(filename || ''));
     if (!mime && String(filename || '').toLowerCase().endsWith('.svg')) mime = 'image/svg+xml';
     if (!mime) return res.status(400).json({ error: 'Unsupported image type. Use SVG, PNG, JPEG, WebP, or GIF.' });
-    await logoStore.writeCustomLogo(buf, mime);
     await settings.save({
       'branding.logoData': buf.toString('base64'),
       'branding.logoMime': mime,
       'branding.logoUrl': '',
     });
+    const disk = await logoStore.writeCustomLogo(buf, mime);
     audit('settings_changed', { username: req.admin.username, ip: req.ip, fields: ['branding.logo'] });
     res.json({
       ok: true,
       brandingStatus: await logoStore.status(settings.config),
       publicLogoUrl: await logoStore.publicLogoUrl(settings.config),
-      message: 'Logo saved. Refresh the password reset page to see it.',
+      message: disk.diskWritten
+        ? 'Logo saved. Refresh the password reset page to see it.'
+        : 'Logo saved in settings (disk is read-only in Docker; served from database).',
     });
   } catch (e) {
     res.status(400).json({ error: e.message });
