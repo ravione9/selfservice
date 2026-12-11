@@ -12,7 +12,7 @@ COPY src ./src
 COPY public ./public
 RUN mkdir -p /app/logs && chown -R node:node /app && apk add --no-cache su-exec
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
 USER root
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
