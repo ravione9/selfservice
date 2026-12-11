@@ -43,6 +43,14 @@ services:
       - ALL
     cap_add:
       - CHOWN
+      - SETUID
+      - SETGID
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
 
   nginx:
     build: ./nginx
@@ -50,7 +58,8 @@ services:
     container_name: sspr-nginx
     restart: unless-stopped
     depends_on:
-      - sspr
+      sspr:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"

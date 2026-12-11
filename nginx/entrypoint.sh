@@ -17,7 +17,7 @@ fi
 
 echo "[sspr-nginx] Testing nginx configuration and TLS files..."
 if ! nginx -t 2>&1; then
-  echo "[sspr-nginx] ERROR: nginx -t failed. Check that fullchain.pem and privkey.pem match (re-paste in Admin or fix nginx/tls on the host)."
+  echo "[sspr-nginx] ERROR: nginx -t failed. Check TLS PEMs in nginx/tls, or wait for the sspr app container to be healthy on the Docker network."
   exit 1
 fi
 exec nginx -g 'daemon off;'
