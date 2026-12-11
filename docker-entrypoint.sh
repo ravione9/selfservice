@@ -5,4 +5,7 @@ if [ -d "$TLS_DIR" ]; then
   chown -R node:node "$TLS_DIR" 2>/dev/null || true
   chmod 775 "$TLS_DIR" 2>/dev/null || chmod 755 "$TLS_DIR" 2>/dev/null || true
 fi
-exec su-exec node "$@"
+if [ "$(id -u)" = "0" ]; then
+  exec su node -s /bin/sh -c 'exec "$@"' sh "$@"
+fi
+exec "$@"

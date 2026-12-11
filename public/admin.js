@@ -51,6 +51,9 @@
       $('adminPageSubtitle').textContent = meta.sub;
     }
     $('settingsSavebar')?.classList.toggle('is-visible', tabId === 'tSettings');
+    const auditOn = tabId === 'tAudit';
+    document.querySelector('.admin-scroll')?.classList.toggle('admin-scroll--audit', auditOn);
+    document.querySelector('.admin-shell')?.classList.toggle('admin-shell--audit', auditOn);
     if (tabId === 'tAudit') loadAudit();
     if (tabId === 'tPassword') loadAdminPasswordPolicy();
   }
@@ -95,7 +98,6 @@
   function afterLogin(me) {
     $('adminBtn').textContent = 'Admin console';
     $('whoami').textContent = me.username;
-    $('mustChange').hidden = !me.mustChange;
     openPanel();
   }
   function openPanel() {
@@ -346,7 +348,7 @@
     if (problem) return say('pwMsg', problem);
     try {
       await api('POST', '/password', { currentPassword: $('cp').value, newPassword: $('np').value });
-      e.target.reset(); $('mustChange').hidden = true; say('pwMsg', 'Password changed. Other sessions were signed out.', true);
+      e.target.reset(); say('pwMsg', 'Password changed. Other sessions were signed out.', true);
     } catch (x) { if (x.status === 401) expired(); else say('pwMsg', x.message); }
   };
 
@@ -380,11 +382,18 @@
         if (o.error && !o.failedReason) parts.push(`error: ${o.error}`);
         return parts.join(' · ') || raw;
       }
-      const skip = new Set(['otp', 'note', 'passwordChanged', 'failedReason']);
-      return Object.entries(o)
-        .filter(([k]) => !skip.has(k))
-        .map(([k, v]) => `${k}: ${v}`)
-        .join(' · ');
+      if (event === 'settings_changed' && Array.isArray(o.fields)) {
+        return `Changed: ${o.fields.map(String).join(', ')}`;
+      }
+      const skip = new Set(['otp', 'passwordChanged']);
+      const lines = Object.entries(o)
+        .filter(([k, v]) => !skip.has(k) && v !== '' && v != null)
+        .map(([k, v]) => {
+          if (Array.isArray(v)) return `${k}: ${v.map(String).join(', ')}`;
+          if (typeof v === 'object') return `${k}: ${JSON.stringify(v)}`;
+          return `${k}: ${v}`;
+        });
+      return lines.join(' · ') || raw;
     } catch {
       return raw;
     }
@@ -408,6 +417,66 @@
     return cell;
   }
 
+  function fmtAuditTime(ts) {
+    try {
+      return new Date(ts).toLocaleString(undefined, {
+        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+      });
+    } catch {
+      return String(ts);
+    }
+  }
+
+  function tdDetails(summary, raw) {
+    const cell = el('td', { className: 'col-details' });
+    const summaryText = summary || '';
+    const span = el('span', { className: 'details-text', textContent: summaryText, title: summaryText });
+    cell.append(span);
+    const moreBtn = el('button', {
+      type: 'button',
+      className: 'details-more-toggle',
+      textContent: 'More',
+      title: 'Show full details text',
+      hidden: !summaryText || summaryText.length < 100,
+    });
+    moreBtn.onclick = () => {
+      const expanded = cell.classList.toggle('is-expanded');
+      moreBtn.textContent = expanded ? 'Less' : 'More';
+      moreBtn.hidden = false;
+    };
+    cell.append(moreBtn);
+    if (raw) {
+      const rawBtn = el('button', {
+        type: 'button',
+        className: 'details-raw-toggle',
+        textContent: 'JSON',
+        title: 'Show full stored JSON',
+        'aria-expanded': 'false',
+      });
+      const pre = el('pre', { className: 'details-raw hidden', textContent: prettyJson(raw) });
+      rawBtn.onclick = () => {
+        const hidden = pre.classList.toggle('hidden');
+        rawBtn.textContent = hidden ? 'JSON' : 'Hide';
+        rawBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+        if (!hidden) cell.classList.add('is-expanded');
+      };
+      cell.append(rawBtn, pre);
+    }
+    return cell;
+  }
+
+  function prettyJson(raw) {
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      return raw;
+    }
+  }
+
+  function auditDetailsSummary(event, raw) {
+    return formatAuditDetails(event, raw);
+  }
+
   function updateAuditStats(rows) {
     const set = (id, v) => { const n = $(id); if (n) n.textContent = String(v); };
     set('auditStatRows', rows.length);
@@ -425,25 +494,31 @@
       const { rows } = await api('GET', url);
       updateAuditStats(rows);
       const headers = ['Time', 'Event', 'User', 'Login / email', 'OTP', 'Pwd', 'IP', 'Details'];
+      table.className = 'audit-table audit-table--compact';
       const thead = el('thead');
       thead.append(el('tr', {}, ...headers.map(h => el('th', { textContent: h }))));
       const tbody = el('tbody');
       rows.forEach(r => {
         const pwd = auditPasswordChanged(r.event, r.details);
         const pwdCls = pwd === 'Yes' ? 'col-pwd col-pwd-yes' : pwd === 'No' ? 'col-pwd col-pwd-no' : 'col-pwd';
+        const timeFull = new Date(r.ts).toLocaleString();
         tbody.append(el('tr', {},
-          td(new Date(r.ts).toLocaleString(), 'col-time'),
           (() => {
-            const c = el('td');
+            const c = el('td', { className: 'col-time', title: timeFull });
+            c.textContent = fmtAuditTime(r.ts);
+            return c;
+          })(),
+          (() => {
+            const c = el('td', { className: 'col-event' });
             c.append(el('span', { className: `badge ${eventBadgeClass(r.event)}`, textContent: r.event, title: r.event }));
             return c;
           })(),
-          td(r.username),
-          td(r.login_id),
+          td(r.username, 'col-user'),
+          td(r.login_id, 'col-login'),
           td(auditOtp(r.details), 'col-otp'),
           td(pwd, pwdCls),
-          td(r.ip),
-          td(formatAuditDetails(r.event, r.details), 'col-details'),
+          td(r.ip, 'col-ip'),
+          tdDetails(auditDetailsSummary(r.event, r.details), r.details),
         ));
       });
       table.append(thead, tbody);

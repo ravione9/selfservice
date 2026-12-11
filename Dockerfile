@@ -10,7 +10,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package*.json ./
 COPY src ./src
 COPY public ./public
-RUN mkdir -p /app/logs && chown -R node:node /app && apk add --no-cache su-exec
+RUN mkdir -p /app/logs && chown -R node:node /app
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
 USER root

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=14">
-<link rel="stylesheet" href="admin.css?v=14">
+<link rel="stylesheet" href="admin.css?v=18">
 </head>
 <body>
 <div class="reset-page" id="publicMain">
@@ -131,14 +131,6 @@
       </div>
     </header>
 
-    <div id="mustChange" class="admin-alert" hidden>
-      <span class="admin-alert-icon" aria-hidden="true">⚠</span>
-      <div>
-        <strong>Default password in use</strong>
-        <p>Open <button type="button" class="admin-link-btn" data-goto="tPassword">Change password</button> and set a strong admin password.</p>
-      </div>
-    </div>
-
     <div class="admin-scroll">
     <main class="admin-content">
       <div id="tSettings" class="admin-page admin-page--settings active">
@@ -198,7 +190,7 @@
         </div>
       </div>
 
-      <div id="tAudit" class="admin-page admin-page--fluid">
+      <div id="tAudit" class="admin-page admin-page--fluid admin-page--audit">
         <div class="audit-stats" id="auditStats">
           <article class="stat-card">
             <span class="stat-label">Rows loaded</span>
@@ -251,6 +243,6 @@
 <script src="site-branding.js?v=14"></script>
 <script src="password-policy-ui.js?v=14"></script>
 <script src="app.js?v=14"></script>
-<script src="admin.js?v=14"></script>
+<script src="admin.js?v=18"></script>
 </body>
 </html>
