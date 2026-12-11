@@ -165,9 +165,6 @@
     const url = model?.publicLogoUrl || '/logo.svg';
     const prev = $('logoPreview');
     if (prev) prev.src = url;
-    const side = document.querySelector('.admin-sidebar-logo');
-    const custom = !!(model?.brandingStatus?.stored || model?.brandingStatus?.logoUrl);
-    if (side) side.classList.toggle('admin-sidebar-logo--invert', !custom);
     if (typeof applySiteBranding === 'function') applySiteBranding(url);
   }
 

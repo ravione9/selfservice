@@ -1,10 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 44" role="img" aria-label="Lenskart">
-  <g fill="none" stroke="#0078e8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="22" cy="24" r="9"/>
-    <circle cx="42" cy="24" r="9"/>
-    <path d="M31 24h-2"/>
-    <path d="M13 24c0-4 3-8 9-8s9 4 9 8"/>
-    <path d="M33 24c0-4 3-8 9-8s9 4 9 8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 50" role="img" aria-label="Lenskart">
+  <g fill="none" stroke="#082645" stroke-width="4.35" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="21.25" cy="25" r="10.15"/>
+    <circle cx="36.25" cy="25" r="10.15"/>
   </g>
-  <text x="60" y="30" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#0c2340">Lenskart</text>
+  <text x="54" y="32.2" fill="#082645" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="25.5" font-weight="700" letter-spacing="-0.55">lenskart</text>
 </svg>

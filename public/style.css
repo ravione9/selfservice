@@ -46,9 +46,10 @@ body {
 }
 .reset-logo {
   display: block;
-  height: 36px;
+  height: 42px;
   width: auto;
-  max-width: min(200px, 55vw);
+  max-width: min(220px, 62vw);
+  object-fit: contain;
 }
 .reset-admin-link {
   background: var(--card);

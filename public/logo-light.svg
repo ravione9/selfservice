@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 50" role="img" aria-label="Lenskart">
+  <g fill="none" stroke="#F5F8FC" stroke-width="4.35" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="21.25" cy="25" r="10.15"/>
+    <circle cx="36.25" cy="25" r="10.15"/>
+  </g>
+  <text x="54" y="32.2" fill="#F5F8FC" font-family="Arial, Helvetica, 'Segoe UI', sans-serif" font-size="25.5" font-weight="700" letter-spacing="-0.55">lenskart</text>
+</svg>

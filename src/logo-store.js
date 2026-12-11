@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs').promises;
 const path = require('path');
 
+const DEFAULT_LOGO = '/logo.svg';
 const BRAND_DIR = process.env.BRANDING_DIR || path.join(__dirname, '..', 'public', 'branding');
 const LOGO_NAME = 'custom-logo';
 const MAX_BYTES = 512 * 1024;
@@ -121,19 +122,19 @@ async function status(config) {
 async function publicLogoUrl(config) {
   const external = String(config.branding?.logoUrl || '').trim();
   if (external) {
-    if (!/^https?:\/\/[^\s]+$/i.test(external)) return '/logo.svg';
+    if (!/^https?:\/\/[^\s]+$/i.test(external)) return DEFAULT_LOGO;
     return external;
   }
   const custom = await resolveCustomLogo(config);
   if (custom) return `/branding/logo?v=${fingerprint(custom.buf)}`;
-  return '/logo.svg';
+  return DEFAULT_LOGO;
 }
 
 function serveLogo(getConfig) {
   return async (_req, res) => {
     const config = typeof getConfig === 'function' ? getConfig() : getConfig;
     const custom = await resolveCustomLogo(config);
-    if (!custom) return res.redirect(302, '/logo.svg');
+    if (!custom) return res.redirect(302, DEFAULT_LOGO);
     res.set('Cache-Control', 'public, max-age=300');
     res.type(custom.mime);
     return res.send(custom.buf);
