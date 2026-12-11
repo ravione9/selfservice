@@ -214,6 +214,12 @@ body.admin-open #publicMain { visibility: hidden; pointer-events: none; }
 }
 .admin-page { display: none; }
 .admin-page.active { display: block; }
+#tAudit.admin-page.active {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 .admin-page--fluid { max-width: none; }
 
 .admin-scroll--audit {
@@ -267,10 +273,12 @@ body.admin-open #publicMain { visibility: hidden; pointer-events: none; }
   padding: 12px 16px 10px;
 }
 .admin-page--audit .tablewrap {
-  flex: 1;
-  min-height: 200px;
+  flex: 1 1 0;
+  min-height: 0;
   max-height: none;
   overflow: auto;
+  overflow-x: auto;
+  overscroll-behavior: contain;
 }
 .admin-page--audit .audit-footnote {
   display: none;
@@ -693,7 +701,7 @@ body.admin-open #publicMain { visibility: hidden; pointer-events: none; }
   line-height: 1.35;
 }
 .audit-table--compact .col-time { width: 118px; }
-.audit-table--compact .col-event { width: 150px; }
+.audit-table--compact .col-event { width: 188px; min-width: 188px; }
 .audit-table--compact .col-user { width: 88px; }
 .audit-table--compact .col-login { width: 140px; }
 .audit-table--compact .col-otp { width: 72px; }
@@ -774,10 +782,15 @@ body.admin-open #publicMain { visibility: hidden; pointer-events: none; }
   word-break: break-word;
 }
 .details-raw.hidden { display: none; }
-.audit-table--compact .badge {
-  max-width: 140px;
-  padding: 2px 6px;
-  font-size: 0.68rem;
+.audit-table--compact .col-event .badge {
+  max-width: none;
+  padding: 3px 7px;
+  font-size: 0.65rem;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.25;
+  overflow: visible;
+  text-overflow: unset;
 }
 .col-pwd { text-align: center; font-weight: 700; }
 .col-pwd-yes { color: var(--admin-ok); }

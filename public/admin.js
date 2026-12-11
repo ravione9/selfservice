@@ -522,6 +522,14 @@
         ));
       });
       table.append(thead, tbody);
+      const desc = document.querySelector('#tAudit .audit-panel-head .admin-card-desc');
+      if (desc) {
+        desc.textContent = rows.length
+          ? `${rows.length} row${rows.length === 1 ? '' : 's'} loaded · scroll the table for more · search matches email, login, username, or OTP`
+          : 'No rows · search matches email, login, username, or OTP';
+      }
+      const wrap = document.querySelector('#tAudit .tablewrap');
+      if (wrap) requestAnimationFrame(() => { wrap.scrollTop = 0; });
       if (!rows.length) {
         tbody.append(el('tr', {}, el('td', { colSpan: 8, textContent: 'No events match your search.', className: 'audit-empty' })));
       }
