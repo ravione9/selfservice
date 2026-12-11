@@ -45,7 +45,9 @@ docker-compose restart nginx
 docker-compose logs sspr-nginx --tail 20
 ```
 
-**sspr-nginx restart loop:** run `docker-compose logs sspr-nginx --tail 30`. Common causes: TLS **cert and private key do not match** (fix PEMs in Admin and `docker-compose restart nginx`), or Windows CRLF in shell scripts (fixed in current image build via `sed` in Dockerfile — `git pull` and `docker-compose up -d --build nginx`).
+**sspr-nginx restart loop:** run `docker compose logs nginx --tail 30` (service name is `nginx`, not `sspr-nginx`) or `docker logs sspr-nginx --tail 30`. Common causes: TLS **cert and private key do not match** (fix PEMs in Admin and `docker compose restart nginx`), or Windows CRLF in shell scripts (fixed in image build — `git pull` and `docker compose up -d --build`).
+
+**ad-password-reset restart loop:** run `docker compose logs sspr --tail 30` or `docker logs ad-password-reset --tail 30`. Check `.env` exists and `APP_SECRET` is at least 32 characters.
 
 If Admin shows **`EACCES` on `/app/nginx-tls/fullchain.pem`**, fix ownership on the host (node user in the app container is uid **1000**):
 

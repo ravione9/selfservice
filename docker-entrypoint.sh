@@ -1,9 +1,8 @@
 #!/bin/sh
-set -e
-# Host nginx/tls files are often root-owned (nginx/openssl). Allow the node user to update PEMs from Admin.
+# Do not use set -e — chown on nginx/tls may fail without CAP_CHOWN; app must still start.
 TLS_DIR=/app/nginx-tls
 if [ -d "$TLS_DIR" ]; then
-  chown -R node:node "$TLS_DIR"
-  chmod 775 "$TLS_DIR" 2>/dev/null || chmod 755 "$TLS_DIR"
+  chown -R node:node "$TLS_DIR" 2>/dev/null || true
+  chmod 775 "$TLS_DIR" 2>/dev/null || chmod 755 "$TLS_DIR" 2>/dev/null || true
 fi
 exec su-exec node "$@"
